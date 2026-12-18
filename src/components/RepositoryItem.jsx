@@ -1,4 +1,5 @@
-import { View, StyleSheet, Image } from 'react-native';
+import { View, StyleSheet, Image, Pressable } from 'react-native';
+import * as Linking from 'expo-linking';
 
 import Text from './Text';
 import theme from '../theme';
@@ -39,6 +40,16 @@ const styles = StyleSheet.create({
   stat: {
     alignItems: 'center',
   },
+  githubButton: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 4,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  githubButtonText: {
+    color: 'white',
+  },
 });
 
 const formatCount = (count) => {
@@ -55,9 +66,13 @@ const Stat = ({ label, value }) => (
   </View>
 );
 
-const RepositoryItem = ({ repository }) => {
+const RepositoryItem = ({ repository, includeUrl = false }) => {
+  if (!repository) {
+    return null;
+  }
+
   return (
-    <View style={styles.container}>
+    <View testID="repositoryItem" style={styles.container}>
       <View style={styles.top}>
         <Image source={{ uri: repository.ownerAvatarUrl }} style={styles.avatar} />
         <View style={styles.info}>
@@ -76,6 +91,16 @@ const RepositoryItem = ({ repository }) => {
         <Stat value={formatCount(repository.reviewCount)} label="Reviews" />
         <Stat value={formatCount(repository.ratingAverage)} label="Rating" />
       </View>
+      {includeUrl && repository.url && (
+        <Pressable
+          style={styles.githubButton}
+          onPress={() => Linking.openURL(repository.url)}
+        >
+          <Text fontWeight="bold" style={styles.githubButtonText}>
+            Open in GitHub
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 };

@@ -1,28 +1,30 @@
-import { FlatList, View, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-native';
+import { useDebounce } from 'use-debounce';
 
-import RepositoryItem from './RepositoryItem';
+import RepositoryListContainer, { ORDER_OPTIONS } from './RepositoryListContainer';
 import useRepositories from '../hooks/useRepositories';
 
-const styles = StyleSheet.create({
-  separator: {
-    height: 10,
-  },
-});
-
-const ItemSeparator = () => <View style={styles.separator} />;
-
 const RepositoryList = () => {
-  const { repositories } = useRepositories();
+  const navigate = useNavigate();
+  const [order, setOrder] = useState(ORDER_OPTIONS[0]);
+  const [searchKeyword, setSearchKeyword] = useState('');
+  const [debouncedSearchKeyword] = useDebounce(searchKeyword, 500);
 
-  const repositoryNodes = repositories
-    ? repositories.edges.map((edge) => edge.node)
-    : [];
+  const { repositories } = useRepositories({
+    orderBy: order.orderBy,
+    orderDirection: order.orderDirection,
+    searchKeyword: debouncedSearchKeyword,
+  });
 
   return (
-    <FlatList
-      data={repositoryNodes}
-      ItemSeparatorComponent={ItemSeparator}
-      renderItem={({ item }) => <RepositoryItem repository={item} />}
+    <RepositoryListContainer
+      repositories={repositories}
+      order={order}
+      onChangeOrder={setOrder}
+      searchKeyword={searchKeyword}
+      onChangeSearchKeyword={setSearchKeyword}
+      onOpenRepository={(id) => navigate(`/repository/${id}`)}
     />
   );
 };
