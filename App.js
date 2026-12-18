@@ -1,13 +1,24 @@
+import { ApolloProvider } from '@apollo/client/react';
 import { StatusBar } from 'expo-status-bar';
 import { NativeRouter } from 'react-router-native';
 
 import Main from './src/components/Main';
+import AuthStorage from './src/utils/authStorage';
+import AuthStorageContext from './src/contexts/AuthStorageContext';
+import createApolloClient from './src/utils/apolloClient';
+
+const authStorage = new AuthStorage();
+const apolloClient = createApolloClient(authStorage);
 
 const App = () => {
   return (
     <NativeRouter>
-      <StatusBar style="light" />
-      <Main />
+      <ApolloProvider client={apolloClient}>
+        <StatusBar style="light" />
+        <AuthStorageContext.Provider value={authStorage}>
+          <Main />
+        </AuthStorageContext.Provider>
+      </ApolloProvider>
     </NativeRouter>
   );
 };
