@@ -1,42 +1,9 @@
-import { View, StyleSheet, TextInput, Pressable } from 'react-native';
+import { View, TextInput, Pressable } from 'react-native';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 
 import Text from './Text';
-import theme from '../theme';
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: 'white',
-    padding: 12,
-  },
-  field: {
-    marginBottom: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.colors.textSecondary,
-    borderRadius: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  inputError: {
-    borderColor: '#d73a4a',
-  },
-  errorText: {
-    color: '#d73a4a',
-    marginTop: 4,
-  },
-  button: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: 4,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: 'white',
-  },
-});
+import formStyles from '../styles/formStyles';
 
 const initialValues = {
   username: '',
@@ -44,11 +11,11 @@ const initialValues = {
 };
 
 const validationSchema = yup.object().shape({
-  username: yup.string().required('Username is required'),
+  username: yup.string().trim().required('Username is required'),
   password: yup.string().required('Password is required'),
 });
 
-const SignInForm = ({ onSubmit }) => {
+const SignInForm = ({ onSubmit, submitError = '' }) => {
   const formik = useFormik({
     initialValues,
     validationSchema,
@@ -56,40 +23,73 @@ const SignInForm = ({ onSubmit }) => {
   });
 
   return (
-    <View style={styles.container}>
-      <View style={styles.field}>
+    <View style={formStyles.container}>
+      {Boolean(submitError) && (
+        <Text style={formStyles.submitError} accessibilityRole="alert">
+          {submitError}
+        </Text>
+      )}
+      <View style={formStyles.field}>
         <TextInput
+          accessibilityLabel="Username"
           placeholder="Username"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username"
+          textContentType="username"
           value={formik.values.username}
           onChangeText={formik.handleChange('username')}
           onBlur={formik.handleBlur('username')}
           style={[
-            styles.input,
-            formik.touched.username && formik.errors.username && styles.inputError,
+            formStyles.input,
+            formik.touched.username &&
+              formik.errors.username &&
+              formStyles.inputError,
           ]}
         />
         {formik.touched.username && formik.errors.username && (
-          <Text style={styles.errorText}>{formik.errors.username}</Text>
+          <Text style={formStyles.errorText} accessibilityRole="alert">
+            {formik.errors.username}
+          </Text>
         )}
       </View>
-      <View style={styles.field}>
+      <View style={formStyles.field}>
         <TextInput
+          accessibilityLabel="Password"
           placeholder="Password"
           secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="password"
+          textContentType="password"
           value={formik.values.password}
           onChangeText={formik.handleChange('password')}
           onBlur={formik.handleBlur('password')}
           style={[
-            styles.input,
-            formik.touched.password && formik.errors.password && styles.inputError,
+            formStyles.input,
+            formik.touched.password &&
+              formik.errors.password &&
+              formStyles.inputError,
           ]}
         />
         {formik.touched.password && formik.errors.password && (
-          <Text style={styles.errorText}>{formik.errors.password}</Text>
+          <Text style={formStyles.errorText} accessibilityRole="alert">
+            {formik.errors.password}
+          </Text>
         )}
       </View>
-      <Pressable style={styles.button} onPress={formik.handleSubmit}>
-        <Text fontWeight="bold" style={styles.buttonText}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sign in"
+        accessibilityState={{ disabled: formik.isSubmitting }}
+        disabled={formik.isSubmitting}
+        style={[
+          formStyles.button,
+          formik.isSubmitting && formStyles.buttonDisabled,
+        ]}
+        onPress={formik.handleSubmit}
+      >
+        <Text fontWeight="bold" style={formStyles.buttonText}>
           Sign in
         </Text>
       </Pressable>

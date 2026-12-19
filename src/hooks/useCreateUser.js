@@ -7,7 +7,7 @@ const useCreateUser = () => {
 
   const createUser = async ({ username, password }) => {
     const { data } = await mutate({
-      variables: { user: { username, password } },
+      variables: { user: { username: username.trim(), password } },
     });
     return { data };
   };

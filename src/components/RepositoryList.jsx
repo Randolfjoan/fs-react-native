@@ -11,7 +11,7 @@ const RepositoryList = () => {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [debouncedSearchKeyword] = useDebounce(searchKeyword, 500);
 
-  const { repositories } = useRepositories({
+  const { repositories, loading, error, refetch } = useRepositories({
     orderBy: order.orderBy,
     orderDirection: order.orderDirection,
     searchKeyword: debouncedSearchKeyword,
@@ -20,6 +20,9 @@ const RepositoryList = () => {
   return (
     <RepositoryListContainer
       repositories={repositories}
+      loading={loading}
+      error={error}
+      onRefresh={refetch}
       order={order}
       onChangeOrder={setOrder}
       searchKeyword={searchKeyword}

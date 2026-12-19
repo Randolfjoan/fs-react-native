@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   tabText: {
-    color: 'white',
+    color: theme.colors.textOnPrimary,
   },
 });
 
@@ -29,7 +29,12 @@ const AppBarTab = ({ to, label, onPress }) => {
   const navigate = useNavigate();
 
   return (
-    <Pressable style={styles.tab} onPress={onPress ?? (() => navigate(to))}>
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      style={styles.tab}
+      onPress={onPress ?? (() => navigate(to))}
+    >
       <Text fontWeight="bold" fontSize="subheading" style={styles.tabText}>
         {label}
       </Text>
@@ -44,13 +49,21 @@ const AppBar = () => {
   const isSignedIn = Boolean(data && data.me);
 
   const onSignOut = async () => {
-    await authStorage.removeAccessToken();
-    await apolloClient.resetStore();
+    try {
+      await authStorage.removeAccessToken();
+      await apolloClient.resetStore();
+    } catch (error) {
+      console.warn('Failed to sign out cleanly:', error);
+    }
   };
 
   return (
     <View style={styles.container}>
-      <ScrollView horizontal contentContainerStyle={styles.tabs}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tabs}
+      >
         <AppBarTab to="/" label="Repositories" />
         {isSignedIn ? (
           <>

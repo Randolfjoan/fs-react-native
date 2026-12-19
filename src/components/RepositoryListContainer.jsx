@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { FlatList, View, StyleSheet, Pressable, TextInput } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import RepositoryItem from './RepositoryItem';
 import Text from './Text';
@@ -28,7 +35,7 @@ const styles = StyleSheet.create({
     height: 10,
   },
   header: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.surface,
     padding: 12,
   },
   searchInput: {
@@ -38,6 +45,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
     marginBottom: 8,
+    color: theme.colors.textPrimary,
   },
   orderButton: {
     borderWidth: 1,
@@ -51,10 +59,21 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.textSecondary,
     borderRadius: 4,
     marginTop: 4,
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.surface,
   },
   menuItem: {
     paddingHorizontal: 10,
+    paddingVertical: 10,
+  },
+  stateContainer: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  retryButton: {
+    marginTop: 12,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 4,
+    paddingHorizontal: 16,
     paddingVertical: 10,
   },
 });
@@ -63,6 +82,9 @@ const ItemSeparator = () => <View style={styles.separator} />;
 
 const RepositoryListContainer = ({
   repositories,
+  loading = false,
+  error = null,
+  onRefresh,
   order = ORDER_OPTIONS[0],
   onChangeOrder,
   searchKeyword = '',
@@ -71,24 +93,77 @@ const RepositoryListContainer = ({
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const repositoryNodes = repositories
-    ? repositories.edges.map((edge) => edge.node)
+  const repositoryNodes = repositories?.edges
+    ? repositories.edges.map((edge) => edge?.node).filter(Boolean)
     : [];
+
+  const renderEmptyState = () => {
+    if (loading) {
+      return (
+        <View style={styles.stateContainer}>
+          <ActivityIndicator
+            size="large"
+            color={theme.colors.primary}
+            accessibilityLabel="Loading repositories"
+          />
+        </View>
+      );
+    }
+
+    if (error) {
+      return (
+        <View style={styles.stateContainer}>
+          <Text color="error" accessibilityRole="alert">
+            Unable to load repositories.
+          </Text>
+          {Boolean(onRefresh) && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading repositories"
+              style={styles.retryButton}
+              onPress={() => onRefresh()}
+            >
+              <Text color="onPrimary" fontWeight="bold">
+                Retry
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.stateContainer}>
+        <Text color="textSecondary">No repositories found.</Text>
+      </View>
+    );
+  };
 
   return (
     <FlatList
       data={repositoryNodes}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item, index) => item?.id ?? `repo-${index}`}
       ItemSeparatorComponent={ItemSeparator}
+      ListEmptyComponent={renderEmptyState}
+      refreshing={Boolean(onRefresh && loading && repositoryNodes.length > 0)}
+      onRefresh={onRefresh}
       ListHeaderComponent={
         <View style={styles.header}>
           <TextInput
+            accessibilityLabel="Search repositories"
             placeholder="Search repositories..."
             value={searchKeyword}
             onChangeText={onChangeSearchKeyword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            returnKeyType="search"
             style={styles.searchInput}
           />
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Sort repositories: ${order.label}`}
+            accessibilityState={{ expanded: menuOpen }}
             style={styles.orderButton}
             onPress={() => setMenuOpen((open) => !open)}
           >
@@ -99,6 +174,9 @@ const RepositoryListContainer = ({
               {ORDER_OPTIONS.map((option) => (
                 <Pressable
                   key={option.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ selected: option.label === order.label }}
                   style={styles.menuItem}
                   onPress={() => {
                     if (onChangeOrder) {
@@ -107,7 +185,13 @@ const RepositoryListContainer = ({
                     setMenuOpen(false);
                   }}
                 >
-                  <Text>{option.label}</Text>
+                  <Text
+                    fontWeight={
+                      option.label === order.label ? 'bold' : 'normal'
+                    }
+                  >
+                    {option.label}
+                  </Text>
                 </Pressable>
               ))}
             </View>
@@ -116,6 +200,8 @@ const RepositoryListContainer = ({
       }
       renderItem={({ item }) => (
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open repository ${item.fullName}`}
           onPress={() => {
             if (onOpenRepository) {
               onOpenRepository(item.id);

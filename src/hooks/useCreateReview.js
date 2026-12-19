@@ -6,13 +6,14 @@ const useCreateReview = () => {
   const [mutate, result] = useMutation(CREATE_REVIEW);
 
   const createReview = async ({ ownerName, repositoryName, rating, text }) => {
+    const trimmedText = typeof text === 'string' ? text.trim() : '';
     const { data } = await mutate({
       variables: {
         review: {
-          ownerName,
-          repositoryName,
+          ownerName: ownerName.trim(),
+          repositoryName: repositoryName.trim(),
           rating: Number(rating),
-          text,
+          ...(trimmedText ? { text: trimmedText } : {}),
         },
       },
     });

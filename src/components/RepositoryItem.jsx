@@ -1,4 +1,4 @@
-import { View, StyleSheet, Image, Pressable } from 'react-native';
+import { View, StyleSheet, Image, Pressable, Alert } from 'react-native';
 import * as Linking from 'expo-linking';
 
 import Text from './Text';
@@ -6,7 +6,7 @@ import theme from '../theme';
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.surface,
     padding: 12,
   },
   top: {
@@ -17,6 +17,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 5,
     marginRight: 12,
+    backgroundColor: theme.colors.mainBackground,
   },
   info: {
     flex: 1,
@@ -30,7 +31,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   languageText: {
-    color: 'white',
+    color: theme.colors.textOnPrimary,
   },
   stats: {
     flexDirection: 'row',
@@ -48,11 +49,14 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   githubButtonText: {
-    color: 'white',
+    color: theme.colors.textOnPrimary,
   },
 });
 
 const formatCount = (count) => {
+  if (typeof count !== 'number' || Number.isNaN(count)) {
+    return '0';
+  }
   if (count >= 1000) {
     return `${(count / 1000).toFixed(1)}k`;
   }
@@ -60,7 +64,7 @@ const formatCount = (count) => {
 };
 
 const Stat = ({ label, value }) => (
-  <View style={styles.stat}>
+  <View style={styles.stat} accessible accessibilityLabel={`${label}: ${value}`}>
     <Text fontWeight="bold">{value}</Text>
     <Text color="textSecondary">{label}</Text>
   </View>
@@ -71,18 +75,39 @@ const RepositoryItem = ({ repository, includeUrl = false }) => {
     return null;
   }
 
+  const handleOpenGithub = async () => {
+    try {
+      await Linking.openURL(repository.url);
+    } catch (error) {
+      console.warn('Failed to open repository URL:', error);
+      Alert.alert('Unable to open link', 'Could not open the repository URL.');
+    }
+  };
+
   return (
     <View testID="repositoryItem" style={styles.container}>
       <View style={styles.top}>
-        <Image source={{ uri: repository.ownerAvatarUrl }} style={styles.avatar} />
+        {repository.ownerAvatarUrl ? (
+          <Image
+            source={{ uri: repository.ownerAvatarUrl }}
+            style={styles.avatar}
+            accessibilityLabel={`${repository.fullName} avatar`}
+          />
+        ) : (
+          <View style={styles.avatar} />
+        )}
         <View style={styles.info}>
           <Text fontWeight="bold" fontSize="subheading">
             {repository.fullName}
           </Text>
-          <Text color="textSecondary">{repository.description}</Text>
-          <View style={styles.languageTag}>
-            <Text style={styles.languageText}>{repository.language}</Text>
-          </View>
+          {Boolean(repository.description) && (
+            <Text color="textSecondary">{repository.description}</Text>
+          )}
+          {Boolean(repository.language) && (
+            <View style={styles.languageTag}>
+              <Text style={styles.languageText}>{repository.language}</Text>
+            </View>
+          )}
         </View>
       </View>
       <View style={styles.stats}>
@@ -91,10 +116,12 @@ const RepositoryItem = ({ repository, includeUrl = false }) => {
         <Stat value={formatCount(repository.reviewCount)} label="Reviews" />
         <Stat value={formatCount(repository.ratingAverage)} label="Rating" />
       </View>
-      {includeUrl && repository.url && (
+      {includeUrl && Boolean(repository.url) && (
         <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Open ${repository.fullName} in GitHub`}
           style={styles.githubButton}
-          onPress={() => Linking.openURL(repository.url)}
+          onPress={handleOpenGithub}
         >
           <Text fontWeight="bold" style={styles.githubButtonText}>
             Open in GitHub

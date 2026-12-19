@@ -1,48 +1,12 @@
-import { View, StyleSheet, TextInput, Pressable } from 'react-native';
+import { useState } from 'react';
+import { View, TextInput, Pressable } from 'react-native';
 import { useNavigate } from 'react-router-native';
 import { useFormik } from 'formik';
 import * as yup from 'yup';
 
 import Text from './Text';
-import theme from '../theme';
 import useCreateReview from '../hooks/useCreateReview';
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: 'white',
-    padding: 12,
-  },
-  field: {
-    marginBottom: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.colors.textSecondary,
-    borderRadius: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  multiline: {
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-  inputError: {
-    borderColor: '#d73a4a',
-  },
-  errorText: {
-    color: '#d73a4a',
-    marginTop: 4,
-  },
-  button: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: 4,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: 'white',
-  },
-});
+import formStyles from '../styles/formStyles';
 
 const initialValues = {
   ownerName: '',
@@ -52,11 +16,12 @@ const initialValues = {
 };
 
 const validationSchema = yup.object().shape({
-  ownerName: yup.string().required('Repository owner name is required'),
-  repositoryName: yup.string().required('Repository name is required'),
+  ownerName: yup.string().trim().required('Repository owner name is required'),
+  repositoryName: yup.string().trim().required('Repository name is required'),
   rating: yup
     .number()
     .typeError('Rating must be a number')
+    .integer('Rating must be a whole number')
     .required('Rating is required')
     .min(0, 'Rating must be between 0 and 100')
     .max(100, 'Rating must be between 0 and 100'),
@@ -65,83 +30,122 @@ const validationSchema = yup.object().shape({
 
 const CreateReview = () => {
   const [createReview] = useCreateReview();
+  const [submitError, setSubmitError] = useState('');
   const navigate = useNavigate();
 
   const formik = useFormik({
     initialValues,
     validationSchema,
     onSubmit: async (values) => {
+      setSubmitError('');
       try {
         const { data } = await createReview(values);
-        navigate(`/repository/${data.createReview.repositoryId}`);
+        const repositoryId = data?.createReview?.repositoryId;
+        if (!repositoryId) {
+          throw new Error('Review was created without a repository reference.');
+        }
+        navigate(`/repository/${repositoryId}`);
       } catch (e) {
-        console.log(e);
+        setSubmitError(e?.message || 'Unable to create review. Please try again.');
       }
     },
   });
 
   return (
-    <View style={styles.container}>
-      <View style={styles.field}>
+    <View style={formStyles.container}>
+      {Boolean(submitError) && (
+        <Text style={formStyles.submitError} accessibilityRole="alert">
+          {submitError}
+        </Text>
+      )}
+      <View style={formStyles.field}>
         <TextInput
+          accessibilityLabel="Repository owner name"
           placeholder="Repository owner name"
+          autoCapitalize="none"
+          autoCorrect={false}
           value={formik.values.ownerName}
           onChangeText={formik.handleChange('ownerName')}
           onBlur={formik.handleBlur('ownerName')}
           style={[
-            styles.input,
-            formik.touched.ownerName && formik.errors.ownerName && styles.inputError,
+            formStyles.input,
+            formik.touched.ownerName &&
+              formik.errors.ownerName &&
+              formStyles.inputError,
           ]}
         />
         {formik.touched.ownerName && formik.errors.ownerName && (
-          <Text style={styles.errorText}>{formik.errors.ownerName}</Text>
+          <Text style={formStyles.errorText} accessibilityRole="alert">
+            {formik.errors.ownerName}
+          </Text>
         )}
       </View>
-      <View style={styles.field}>
+      <View style={formStyles.field}>
         <TextInput
+          accessibilityLabel="Repository name"
           placeholder="Repository name"
+          autoCapitalize="none"
+          autoCorrect={false}
           value={formik.values.repositoryName}
           onChangeText={formik.handleChange('repositoryName')}
           onBlur={formik.handleBlur('repositoryName')}
           style={[
-            styles.input,
+            formStyles.input,
             formik.touched.repositoryName &&
               formik.errors.repositoryName &&
-              styles.inputError,
+              formStyles.inputError,
           ]}
         />
         {formik.touched.repositoryName && formik.errors.repositoryName && (
-          <Text style={styles.errorText}>{formik.errors.repositoryName}</Text>
+          <Text style={formStyles.errorText} accessibilityRole="alert">
+            {formik.errors.repositoryName}
+          </Text>
         )}
       </View>
-      <View style={styles.field}>
+      <View style={formStyles.field}>
         <TextInput
+          accessibilityLabel="Rating between 0 and 100"
           placeholder="Rating between 0 and 100"
           keyboardType="numeric"
           value={formik.values.rating}
           onChangeText={formik.handleChange('rating')}
           onBlur={formik.handleBlur('rating')}
           style={[
-            styles.input,
-            formik.touched.rating && formik.errors.rating && styles.inputError,
+            formStyles.input,
+            formik.touched.rating &&
+              formik.errors.rating &&
+              formStyles.inputError,
           ]}
         />
         {formik.touched.rating && formik.errors.rating && (
-          <Text style={styles.errorText}>{formik.errors.rating}</Text>
+          <Text style={formStyles.errorText} accessibilityRole="alert">
+            {formik.errors.rating}
+          </Text>
         )}
       </View>
-      <View style={styles.field}>
+      <View style={formStyles.field}>
         <TextInput
+          accessibilityLabel="Review text"
           placeholder="Review"
           multiline
           value={formik.values.text}
           onChangeText={formik.handleChange('text')}
           onBlur={formik.handleBlur('text')}
-          style={[styles.input, styles.multiline]}
+          style={[formStyles.input, formStyles.multiline]}
         />
       </View>
-      <Pressable style={styles.button} onPress={formik.handleSubmit}>
-        <Text fontWeight="bold" style={styles.buttonText}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Create a review"
+        accessibilityState={{ disabled: formik.isSubmitting }}
+        disabled={formik.isSubmitting}
+        style={[
+          formStyles.button,
+          formik.isSubmitting && formStyles.buttonDisabled,
+        ]}
+        onPress={formik.handleSubmit}
+      >
+        <Text fontWeight="bold" style={formStyles.buttonText}>
           Create a review
         </Text>
       </Pressable>

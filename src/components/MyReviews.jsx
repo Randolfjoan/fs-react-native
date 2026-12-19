@@ -1,4 +1,11 @@
-import { FlatList, View, StyleSheet, Pressable, Alert } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useNavigate } from 'react-router-native';
 import { useQuery } from '@apollo/client/react';
 
@@ -13,13 +20,13 @@ const styles = StyleSheet.create({
     height: 10,
   },
   reviewContainer: {
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.surface,
   },
   actions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingBottom: 12,
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.surface,
   },
   actionButton: {
     paddingHorizontal: 16,
@@ -28,8 +35,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.primary,
   },
-  deleteText: {
-    color: '#d73a4a',
+  deleteButton: {
+    borderColor: theme.colors.error,
+  },
+  stateContainer: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  retryButton: {
+    marginTop: 12,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
   },
 });
 
@@ -37,20 +55,21 @@ const ItemSeparator = () => <View style={styles.separator} />;
 
 const MyReviews = () => {
   const navigate = useNavigate();
-  const [deleteReview] = useDeleteReview();
-  const { data, refetch } = useQuery(ME, {
+  const [deleteReview, { loading: deleting }] = useDeleteReview();
+  const { data, loading, error, refetch } = useQuery(ME, {
     fetchPolicy: 'cache-and-network',
     variables: { includeReviews: true },
   });
 
-  const reviews = data?.me?.reviews
-    ? data.me.reviews.edges.map((edge) => edge.node)
+  const reviews = data?.me?.reviews?.edges
+    ? data.me.reviews.edges.map((edge) => edge?.node).filter(Boolean)
     : [];
 
   const onDelete = (review) => {
+    const repoName = review.repository?.fullName ?? 'this repository';
     Alert.alert(
       'Delete review',
-      `Are you sure you want to delete the review of ${review.repository.fullName}?`,
+      `Are you sure you want to delete the review of ${repoName}?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -61,7 +80,11 @@ const MyReviews = () => {
               await deleteReview(review.id);
               await refetch();
             } catch (e) {
-              console.log(e);
+              console.warn('Failed to delete review:', e);
+              Alert.alert(
+                'Delete failed',
+                e?.message || 'Unable to delete review. Please try again.'
+              );
             }
           },
         },
@@ -69,25 +92,74 @@ const MyReviews = () => {
     );
   };
 
+  if (loading && !data) {
+    return (
+      <View style={styles.stateContainer}>
+        <ActivityIndicator
+          size="large"
+          color={theme.colors.primary}
+          accessibilityLabel="Loading your reviews"
+        />
+      </View>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <View style={styles.stateContainer}>
+        <Text color="error" accessibilityRole="alert">
+          Unable to load your reviews.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Retry loading your reviews"
+          style={styles.retryButton}
+          onPress={() => refetch()}
+        >
+          <Text color="onPrimary" fontWeight="bold">
+            Retry
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <FlatList
       data={reviews}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item, index) => item?.id ?? `my-review-${index}`}
       ItemSeparatorComponent={ItemSeparator}
+      ListEmptyComponent={
+        <View style={styles.stateContainer}>
+          <Text color="textSecondary">You have not written any reviews yet.</Text>
+        </View>
+      }
+      refreshing={Boolean(loading && data)}
+      onRefresh={refetch}
       renderItem={({ item }) => (
         <View style={styles.reviewContainer}>
           <ReviewItem review={item} />
           <View style={styles.actions}>
+            {Boolean(item.repository?.id) && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`View repository ${item.repository.fullName}`}
+                style={styles.actionButton}
+                onPress={() => navigate(`/repository/${item.repository.id}`)}
+              >
+                <Text color="primary" fontWeight="bold">
+                  View repository
+                </Text>
+              </Pressable>
+            )}
             <Pressable
-              style={styles.actionButton}
-              onPress={() => navigate(`/repository/${item.repository.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete review for ${item.repository?.fullName ?? 'repository'}`}
+              disabled={deleting}
+              style={[styles.actionButton, styles.deleteButton]}
+              onPress={() => onDelete(item)}
             >
-              <Text color="primary" fontWeight="bold">
-                View repository
-              </Text>
-            </Pressable>
-            <Pressable style={styles.actionButton} onPress={() => onDelete(item)}>
-              <Text fontWeight="bold" style={styles.deleteText}>
+              <Text fontWeight="bold" color="error">
                 Delete review
               </Text>
             </Pressable>

@@ -7,7 +7,7 @@ import theme from '../theme';
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: 'white',
+    backgroundColor: theme.colors.surface,
     padding: 12,
   },
   ratingBox: {
@@ -28,22 +28,44 @@ const styles = StyleSheet.create({
   },
 });
 
+const formatReviewDate = (value) => {
+  if (!value) {
+    return '';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return format(date, 'dd MMM yyyy');
+};
+
 const ReviewItem = ({ review }) => {
-  const name = review.user ? review.user.username : review.repository?.fullName;
+  if (!review) {
+    return null;
+  }
+
+  const name = review.user
+    ? review.user.username
+    : (review.repository?.fullName ?? 'Unknown');
+  const formattedDate = formatReviewDate(review.createdAt);
 
   return (
     <View style={styles.container}>
-      <View style={styles.ratingBox}>
+      <View
+        style={styles.ratingBox}
+        accessible
+        accessibilityLabel={`Rating ${review.rating} out of 100`}
+      >
         <Text fontWeight="bold" color="primary">
           {review.rating}
         </Text>
       </View>
       <View style={styles.content}>
         <Text fontWeight="bold">{name}</Text>
-        <Text color="textSecondary">
-          {format(new Date(review.createdAt), 'dd MMM yyyy')}
-        </Text>
-        <Text style={styles.text}>{review.text}</Text>
+        {Boolean(formattedDate) && (
+          <Text color="textSecondary">{formattedDate}</Text>
+        )}
+        {Boolean(review.text) && <Text style={styles.text}>{review.text}</Text>}
       </View>
     </View>
   );

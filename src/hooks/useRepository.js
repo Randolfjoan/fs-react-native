@@ -6,6 +6,7 @@ const useRepository = (id) => {
   const { data, error, loading, refetch } = useQuery(GET_REPOSITORY, {
     fetchPolicy: 'cache-and-network',
     variables: { id },
+    skip: !id,
   });
 
   const repository = data ? data.repository : undefined;

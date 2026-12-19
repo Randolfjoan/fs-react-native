@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import RepositoryListContainer from '../RepositoryListContainer';
 
@@ -76,6 +76,28 @@ describe('RepositoryList', () => {
       expect(within(secondRepositoryItem).getByText('1.8k')).toBeTruthy();
       expect(within(secondRepositoryItem).getByText('72')).toBeTruthy();
       expect(within(secondRepositoryItem).getByText('3')).toBeTruthy();
+    });
+
+    it('renders loading, empty, and error states with retry', async () => {
+      const onRefresh = jest.fn();
+
+      const { rerender } = await render(
+        <RepositoryListContainer loading onRefresh={onRefresh} />
+      );
+      expect(screen.getByLabelText('Loading repositories')).toBeTruthy();
+
+      await rerender(
+        <RepositoryListContainer
+          error={new Error('Network error')}
+          onRefresh={onRefresh}
+        />
+      );
+      expect(screen.getByText('Unable to load repositories.')).toBeTruthy();
+      await fireEvent.press(screen.getByText('Retry'));
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+
+      await rerender(<RepositoryListContainer />);
+      expect(screen.getByText('No repositories found.')).toBeTruthy();
     });
   });
 });

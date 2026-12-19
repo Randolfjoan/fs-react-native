@@ -12,7 +12,13 @@ const useSignIn = () => {
     const { data } = await mutate({
       variables: { credentials: { username, password } },
     });
-    await authStorage.setAccessToken(data.authenticate.accessToken);
+
+    const accessToken = data?.authenticate?.accessToken;
+    if (!accessToken) {
+      throw new Error('Authentication did not return an access token.');
+    }
+
+    await authStorage.setAccessToken(accessToken);
     await apolloClient.resetStore();
     return { data };
   };
